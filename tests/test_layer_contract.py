@@ -64,6 +64,24 @@ print("DOMAIN_CORE_IMPORTED")
 """
 
 
+def _domain_modules_on_disk(package: Path = _PACKAGE) -> set[str]:
+    """Every non-adapter module in ``package``, as dotted names.
+
+    Walks subpackages so a module under ``figures/`` cannot escape the
+    completeness check.
+    """
+    found: set[str] = set()
+    for path in package.rglob("*.py"):
+        if path.stem == "__init__":
+            continue
+        relative = path.relative_to(package).with_suffix("")
+        name = ".".join(relative.parts)
+        if name in {"mission", "manuscript_variables"}:
+            continue
+        found.add(name)
+    return found
+
+
 class TestDomainCoreIsBondApiFree:
     """The domain core imports with ``bond_api`` unavailable."""
 
@@ -109,13 +127,18 @@ class TestDomainCoreIsBondApiFree:
 
     def test_scan_set_is_complete(self) -> None:
         """Guard against the scan above silently covering nothing."""
-        on_disk = {
-            path.stem
-            for path in _PACKAGE.glob("*.py")
-            if path.stem not in {"__init__", "mission", "manuscript_variables"}
-        }
-        assert on_disk == {name for name in DOMAIN_MODULES if "." not in name}
+        assert _domain_modules_on_disk() == set(DOMAIN_MODULES)
         assert len(DOMAIN_MODULES) > 1
+
+    def test_scan_set_detects_new_subpackage_module(self, tmp_path: Path) -> None:
+        """Positive control: an unlisted subpackage module is detected."""
+        package = tmp_path / "casino_royale_1967"
+        (package / "figures").mkdir(parents=True)
+        (package / "figures" / "__init__.py").write_text("", encoding="utf-8")
+        (package / "figures" / "plots.py").write_text("", encoding="utf-8")
+        (package / "figures" / "extra.py").write_text("", encoding="utf-8")
+        assert _domain_modules_on_disk(package) == {"figures.plots", "figures.extra"}
+        assert "figures.extra" not in DOMAIN_MODULES
 
 
 class TestLazyAdapterExports:

@@ -201,6 +201,24 @@ class TestConfigLoading:
         assert config["experiment"]["overlap_weight"] == 2.0
         assert config["experiment"]["conflict_weight"] == 3.0
 
+    def test_loading_one_config_does_not_contaminate_later_calls(self, tmp_path: Path) -> None:
+        """A loaded override must not leak into module defaults or the next load."""
+        first = tmp_path / "first"
+        second = tmp_path / "second"
+        (first / "docs" / "manuscript").mkdir(parents=True)
+        (second / "docs" / "manuscript").mkdir(parents=True)
+        (first / "docs" / "manuscript" / "config.yaml").write_text(
+            "experiment:\n  overlap_weight: 9.0\n  max_ticks: 2\n",
+            encoding="utf-8",
+        )
+        (second / "docs" / "manuscript" / "config.yaml").write_text("{}\n", encoding="utf-8")
+
+        loaded_first = load_mission_config(first)
+        assert loaded_first["experiment"] == {"overlap_weight": 9.0, "conflict_weight": 3.0, "max_ticks": 2}
+
+        loaded_second = load_mission_config(second)
+        assert loaded_second["experiment"] == {"overlap_weight": 2.0, "conflict_weight": 3.0, "max_ticks": 100}
+
 
 class TestLiveCrossReference:
     """Every prose token in the manuscript is generated — the render gate."""
@@ -398,6 +416,16 @@ class TestWriteResolvedTree:
         project = self._make_scaffold(tmp_path)
         with pytest.raises(ValueError, match="BOND_CODENAME"):
             write_resolved_manuscript_tree(project, {"CONFIG_NUM_AGENTS": "5"})
+
+    def test_single_brace_token_raises(self, tmp_path: Path) -> None:
+        """A single-brace typo must fail rather than render literally."""
+        project = self._make_scaffold(tmp_path)
+        (project / "docs" / "manuscript" / "00_test.md").write_text(
+            "value {BOND_CODENAME} here",
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match=r"single-brace token \{BOND_CODENAME\}"):
+            write_resolved_manuscript_tree(project, {"BOND_CODENAME": "FIVE 00s"})
 
     def test_injected_token_in_value_is_caught(self, tmp_path: Path) -> None:
         """A token value carrying its own {{...}} is detected by the guard."""

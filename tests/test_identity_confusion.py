@@ -7,7 +7,7 @@ import math
 import numpy as np
 import pytest
 
-from casino_royale_1967.coordination_farce import AGENT_ROSTER
+from casino_royale_1967.coordination_farce import AGENT_ROSTER, Agent, Task
 from casino_royale_1967.identity_confusion import (
     LIKELIHOOD_CLEARANCE_OK,
     LIKELIHOOD_JURISDICTION_MATCH,
@@ -177,6 +177,56 @@ class TestDegenerateInfoMetrics:
         confusion = np.eye(1)
         prior = _uniform(1)
         assert normalized_mutual_information(confusion, prior) == pytest.approx(0.0)
+
+
+class TestCustomRostersAndTasks:
+    """Public functions accept non-canonical rosters, tasks and jurisdictions."""
+
+    CUSTOM_AGENTS: tuple[Agent, ...] = (
+        Agent("agent_a", "A", "James Bond", 4, "hacking"),
+        Agent("agent_b", "B", "James Bond", 2, "gambling"),
+    )
+    CUSTOM_TASK = Task("custom_task", "crack the vault", 2, False)
+
+    def test_confusion_matrix_accepts_custom_jurisdiction(self) -> None:
+        confusion = build_confusion_matrix(agents=self.CUSTOM_AGENTS)
+        assert confusion.shape == (2, 2)
+        assert np.allclose(confusion.sum(axis=1), 1.0)
+
+    def test_resolve_identity_accepts_custom_task_and_jurisdiction(self) -> None:
+        resolution = resolve_identity(
+            "custom_task",
+            (True, True),
+            agents=self.CUSTOM_AGENTS,
+            tasks=(self.CUSTOM_TASK,),
+            task_jurisdictions={"custom_task": "hacking"},
+        )
+        assert sum(resolution.posterior.values()) == pytest.approx(1.0)
+        assert resolution.resolution in {agent.agent_id for agent in self.CUSTOM_AGENTS}
+
+    def test_undeclared_task_jurisdiction_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="custom_task.*task_jurisdictions"):
+            resolve_identity("custom_task", (True, True), tasks=(self.CUSTOM_TASK,))
+
+    def test_unknown_agent_jurisdiction_is_rejected(self) -> None:
+        agent = Agent("agent_x", "X", "James Bond", 3, "espionage")
+        with pytest.raises(ValueError, match="espionage.*jurisdiction vocabulary"):
+            feature_vector(agent, jurisdictions=("gambling", "security"))
+
+    def test_analyze_identity_accepts_custom_inputs(self) -> None:
+        report = analyze_identity(
+            "custom_task",
+            (True, True),
+            agents=self.CUSTOM_AGENTS,
+            tasks=(self.CUSTOM_TASK,),
+            task_jurisdictions={"custom_task": "hacking"},
+        )
+        assert report.prior_entropy == pytest.approx(math.log2(2))
+        assert report.resolution.task_id == "custom_task"
+
+    def test_empty_roster_matrix_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="roster must not be empty"):
+            build_confusion_matrix(agents=())
 
 
 class TestIdentityReport:
