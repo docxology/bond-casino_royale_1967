@@ -23,6 +23,7 @@ byte-for-byte regeneration claim.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from pathlib import Path
@@ -60,6 +61,10 @@ __all__ = [
 
 TOKEN_PATTERN = re.compile(r"\{\{([A-Z0-9_]+)\}\}")
 
+#: A single-brace uppercase token such as ``{BOND_CODENAME}`` — a typo that
+#: would otherwise be copied verbatim into the resolved tree.
+_SINGLE_BRACE_PATTERN = re.compile(r"(?<!\{)\{([A-Z0-9_]+)\}(?!\})")
+
 _CONFIG_DEFAULTS: dict[str, object] = {
     "mission": {"identity": IDENTITY, "codename": CODENAME},
     "experiment": {
@@ -88,7 +93,7 @@ def load_mission_config(project_root: Path) -> dict[str, object]:
     if not isinstance(loaded, dict):
         # A malformed config is a validation error for callers to handle.
         raise ValueError(f"{path} must contain a YAML mapping")  # noqa: TRY004
-    merged: dict[str, object] = dict(_CONFIG_DEFAULTS)
+    merged: dict[str, object] = copy.deepcopy(_CONFIG_DEFAULTS)
     for section, values in loaded.items():
         if isinstance(values, dict):
             base = merged.get(section)
@@ -304,8 +309,10 @@ def save_variables(variables: dict[str, str], out_path: Path) -> Path:
 def write_resolved_manuscript_tree(project_root: Path, variables: dict[str, str]) -> Path:
     """Copy numbered manuscript sections to ``output/manuscript/``, tokens resolved.
 
-    Strict mode: any ``{{TOKEN}}`` left after substitution (unknown token or
-    missing key) raises ``ValueError`` naming the section and token.
+    Strict mode: any unresolved ``{{TOKEN}}`` left after substitution (unknown
+    token or missing key) raises ``ValueError`` naming the section and token.
+    A malformed single-brace ``{TOKEN}`` in a source section is rejected up
+    front rather than silently copied into the output tree.
 
     Args:
         project_root: the package root.
@@ -321,6 +328,12 @@ def write_resolved_manuscript_tree(project_root: Path, variables: dict[str, str]
     sections = sorted(source_dir.glob("[0-9]*.md"))
     for section in sections:
         text = section.read_text(encoding="utf-8")
+        malformed = _SINGLE_BRACE_PATTERN.findall(text)
+        if malformed:
+            token = malformed[0]
+            raise ValueError(
+                f"malformed single-brace token {{{token}}} in {section.name}; manuscript tokens must be double-braced"
+            )
 
         def _substitute(match: re.Match[str], section_name: str = section.name) -> str:
             token = match.group(1)

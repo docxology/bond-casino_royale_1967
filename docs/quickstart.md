@@ -34,8 +34,8 @@ uv run --no-sync --python 3.14 python scripts/vendor.py --check
 
 The tests exercise the frozen protocol, generated variables, bibliography, and
 byte-for-byte artifact regeneration. See the [testing guide](testing_philosophy.md).
-Ruff reports existing repository-wide lint and formatting findings. Compare
-its results against the base revision when changing code.
+The lint, formatting, and type gates are clean and run in CI
+(`.github/workflows/ci.yml`); any violation fails the workflow.
 
 ## Render the manuscript
 

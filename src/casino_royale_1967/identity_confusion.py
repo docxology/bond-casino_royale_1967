@@ -31,6 +31,7 @@ declared roster/tasks and the temperature; no RNG, no wall clock.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -92,23 +93,43 @@ LIKELIHOOD_CLEARANCE_SHORT = 0.4
 _JURISDICTIONS: tuple[str, ...] = tuple(sorted({agent.jurisdiction for agent in AGENT_ROSTER}))
 
 
-def feature_vector(agent: Agent) -> np.ndarray:
+def _jurisdictions_for(agents: tuple[Agent, ...]) -> tuple[str, ...]:
+    """Sorted distinct jurisdictions declared by ``agents``."""
+    return tuple(sorted({agent.jurisdiction for agent in agents}))
+
+
+def feature_vector(
+    agent: Agent,
+    *,
+    jurisdictions: tuple[str, ...] | None = None,
+) -> np.ndarray:
     """Deterministic feature vector: normalized clearance + jurisdiction one-hot.
 
-    The one-hot spans :data:`_JURISDICTIONS` — the sorted distinct
-    jurisdictions of :data:`AGENT_ROSTER` — so the vector has
-    ``1 + len(_JURISDICTIONS)`` entries (six for the canonical five-Bond
+    The one-hot spans ``jurisdictions`` — by default the sorted distinct
+    jurisdictions of :data:`AGENT_ROSTER`, or the supplied roster's vocabulary
+    when called from :func:`build_confusion_matrix` — so the vector has
+    ``1 + len(jurisdictions)`` entries (six for the canonical five-Bond
     roster, whose jurisdictions are all distinct).
 
     Args:
         agent: a roster agent.
+        jurisdictions: jurisdiction vocabulary for the one-hot encoding.
 
     Returns:
-        A float array of shape ``(1 + len(_JURISDICTIONS),)``:
-        ``[clearance / 5, one-hot over roster jurisdictions]``.
+        A float array of shape ``(1 + len(jurisdictions),)``:
+        ``[clearance / 5, one-hot over jurisdictions]``.
+
+    Raises:
+        ValueError: if the agent's jurisdiction is absent from the vocabulary.
     """
-    one_hot = np.zeros(len(_JURISDICTIONS), dtype=float)
-    one_hot[_JURISDICTIONS.index(agent.jurisdiction)] = 1.0
+    vocabulary = _JURISDICTIONS if jurisdictions is None else tuple(jurisdictions)
+    if agent.jurisdiction not in vocabulary:
+        raise ValueError(
+            f"jurisdiction {agent.jurisdiction!r} for agent {agent.agent_id!r} is not in the "
+            "jurisdiction vocabulary derived from the agents argument"
+        )
+    one_hot = np.zeros(len(vocabulary), dtype=float)
+    one_hot[vocabulary.index(agent.jurisdiction)] = 1.0
     return np.concatenate((np.array([agent.clearance / 5.0]), one_hot))
 
 
@@ -131,11 +152,14 @@ def build_confusion_matrix(
         A row-stochastic ``(n, n)`` float matrix.
 
     Raises:
-        ValueError: if ``temperature`` is not positive.
+        ValueError: if ``temperature`` is not positive or ``agents`` is empty.
     """
     if temperature <= 0:
         raise ValueError("temperature must be > 0")
-    features = np.stack([feature_vector(agent) for agent in agents])
+    if not agents:
+        raise ValueError("roster must not be empty")
+    jurisdictions = _jurisdictions_for(agents)
+    features = np.stack([feature_vector(agent, jurisdictions=jurisdictions) for agent in agents])
     scores = features @ features.T
     scaled = scores / temperature
     shifted = scaled - scaled.max(axis=1, keepdims=True)
@@ -235,13 +259,24 @@ def normalized_mutual_information(confusion: np.ndarray, prior: tuple[float, ...
     return float(mutual_information(confusion, prior) / denominator)
 
 
-def _likelihood(agent: Agent, task: Task, evidence: tuple[bool, bool]) -> float:
-    """P(evidence | agent intended), independent jurisdiction/clearance terms."""
+def _likelihood(
+    agent: Agent,
+    task: Task,
+    evidence: tuple[bool, bool],
+    task_jurisdictions: Mapping[str, str],
+) -> float:
+    """P(evidence | agent intended), independent jurisdiction/clearance terms.
+
+    Raises:
+        ValueError: if ``task`` has no declared jurisdiction in
+            ``task_jurisdictions``.
+    """
+    jurisdiction = task_jurisdictions.get(task.task_id)
+    if jurisdiction is None:
+        raise ValueError(f"task {task.task_id!r} has no declared jurisdiction in the task_jurisdictions argument")
     jurisdiction_match, clearance_ok = evidence
     p_jurisdiction = (
-        LIKELIHOOD_JURISDICTION_MATCH
-        if agent.jurisdiction == TASK_JURISDICTIONS[task.task_id]
-        else LIKELIHOOD_JURISDICTION_MISS
+        LIKELIHOOD_JURISDICTION_MATCH if agent.jurisdiction == jurisdiction else LIKELIHOOD_JURISDICTION_MISS
     )
     p_clearance = LIKELIHOOD_CLEARANCE_OK if agent.clearance >= task.required_clearance else LIKELIHOOD_CLEARANCE_SHORT
     p_jm = p_jurisdiction if jurisdiction_match else 1.0 - p_jurisdiction
@@ -266,6 +301,7 @@ def resolve_identity(
     *,
     agents: tuple[Agent, ...] = AGENT_ROSTER,
     tasks: tuple[Task, ...] = TASK_CATALOG,
+    task_jurisdictions: Mapping[str, str] | None = None,
 ) -> IdentityResolution:
     """Resolve which physical Bond a sighting corresponds to (Bayes).
 
@@ -279,20 +315,26 @@ def resolve_identity(
         evidence: ``(jurisdiction_match, clearance_ok)`` observed at dispatch.
         agents: roster (default: the five Bonds).
         tasks: task catalog (default: the film's catalog).
+        task_jurisdictions: task id -> jurisdiction mapping (default:
+            :data:`TASK_JURISDICTIONS`); supply one for custom tasks.
 
     Returns:
         A frozen :class:`IdentityResolution`.
 
     Raises:
-        ValueError: if ``task_id`` is unknown.
+        ValueError: if ``task_id`` is unknown, ``agents`` is empty, or the
+            task has no declared jurisdiction.
     """
     task = next((t for t in tasks if t.task_id == task_id), None)
     if task is None:
         raise ValueError(f"unknown task id {task_id!r}")
     if not agents:
         raise ValueError("roster must not be empty")
+    jurisdictions_by_task = TASK_JURISDICTIONS if task_jurisdictions is None else task_jurisdictions
     prior = 1.0 / len(agents)
-    posterior: dict[str, float] = {agent.agent_id: prior * _likelihood(agent, task, evidence) for agent in agents}
+    posterior: dict[str, float] = {
+        agent.agent_id: prior * _likelihood(agent, task, evidence, jurisdictions_by_task) for agent in agents
+    }
     total = sum(posterior.values())
     posterior = {aid: p / total for aid, p in posterior.items()}
     # Explicit traversal-order argmax (dict.get returns Optional for mypy).
@@ -326,6 +368,7 @@ def analyze_identity(
     *,
     agents: tuple[Agent, ...] = AGENT_ROSTER,
     tasks: tuple[Task, ...] = TASK_CATALOG,
+    task_jurisdictions: Mapping[str, str] | None = None,
 ) -> IdentityReport:
     """Compute the canonical identity-failure report.
 
@@ -334,6 +377,8 @@ def analyze_identity(
         evidence: the canonical sighting evidence.
         agents: roster (default: the five Bonds).
         tasks: task catalog (default: the film's catalog).
+        task_jurisdictions: task id -> jurisdiction mapping (default:
+            :data:`TASK_JURISDICTIONS`); supply one for custom tasks.
 
     Returns:
         A frozen :class:`IdentityReport` with every metric above.
@@ -348,7 +393,13 @@ def analyze_identity(
     mi = mutual_information(confusion, prior)
     nmi = normalized_mutual_information(confusion, prior)
 
-    resolution = resolve_identity(task_id, evidence, agents=agents, tasks=tasks)
+    resolution = resolve_identity(
+        task_id,
+        evidence,
+        agents=agents,
+        tasks=tasks,
+        task_jurisdictions=task_jurisdictions,
+    )
 
     return IdentityReport(
         prior_entropy=h_intended,
