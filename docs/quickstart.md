@@ -18,6 +18,10 @@ experiment config](manuscript/config.yaml) and writes the variable map under
 `output/data/`, images and their registry under `output/figures/`, and
 resolved numbered sections under `output/manuscript/`.
 
+`experiment.max_ticks` in that config is the inclusive dispatch-simulation
+horizon: orders issued after it are ignored and excluded from `total_orders`,
+`success_ratio`, and `chaos_index`.
+
 ## Native verification
 
 ```bash

@@ -51,34 +51,58 @@ from bond_api.registry import GadgetRegistry
 
 from casino_royale_1967.baccarat_table import (
     CANONICAL_TABLE_BONDS,
+    STANDARD_DECK,
     deal_outcome_probabilities,
     hand_collision_probability,
     hand_total_probabilities,
 )
 from casino_royale_1967.coordination_farce import (
     AGENT_ROSTER,
+    CONFLICT_GRAPH,
+    CONFLICT_WEIGHT,
     DEFAULT_ASSIGNMENTS,
+    OVERLAP_WEIGHT,
+    TASK_CATALOG,
     analyze_assignments,
     deduplicate_assignments,
 )
 from casino_royale_1967.dispatch_chaos import (
     CHAOS_ORDERS,
+    PROTOCOL_RULES,
     DispatchViolation,
     simulate_dispatch,
 )
-from casino_royale_1967.escalation_ladder import compare_doctrines
-from casino_royale_1967.identity_confusion import analyze_identity
+from casino_royale_1967.escalation_ladder import (
+    LADDER_STATES,
+    SANCTIONED_DOCTRINE_TRANSITIONS,
+    SPOOF_DOCTRINE_TRANSITIONS,
+    compare_doctrines,
+)
+from casino_royale_1967.identity_confusion import (
+    CANONICAL_IDENTITY_EVIDENCE,
+    CANONICAL_IDENTITY_TASK,
+    CONFUSION_TEMPERATURE,
+    LIKELIHOOD_CLEARANCE_OK,
+    LIKELIHOOD_CLEARANCE_SHORT,
+    LIKELIHOOD_JURISDICTION_MATCH,
+    LIKELIHOOD_JURISDICTION_MISS,
+    TASK_JURISDICTIONS,
+    analyze_identity,
+)
 from casino_royale_1967.spoof_analyzer import (
     CANONICAL_SPOOF_DOCTRINE,
+    OXYMORON_PAIRS,
+    REAL_OPS_RULES,
+    SPOOF_MARKERS,
     analyze_doctrine,
 )
 
 __all__ = [
     "GADGETS",
     "GADGET_REGISTRY",
-    "MissionProvider",
     "PACKAGE_VERSION",
     "SEED",
+    "MissionProvider",
     "register_gadgets",
 ]
 
@@ -98,23 +122,64 @@ _MISSION_OBJECTIVES: tuple[str, ...] = (
 )
 
 
+def _fingerprint_payload(payload: dict[str, Any]) -> str:
+    """Canonical sha256 of a mission-input payload."""
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _canonical_input_payload() -> dict[str, Any]:
+    """Every canonical input the six mission analyses run on.
+
+    Changing any value here changes the analysis output, so all of them are
+    part of the provenance payload.
+    """
+    return {
+        "agents": [
+            (agent.agent_id, agent.alias, agent.codename, agent.clearance, agent.jurisdiction) for agent in AGENT_ROSTER
+        ],
+        "tasks": [(task.task_id, task.exclusive, task.required_clearance) for task in TASK_CATALOG],
+        "conflict_graph": [sorted(pair) for pair in sorted(CONFLICT_GRAPH, key=sorted)],
+        "assignments": [(a.agent_id, a.task_id, a.priority) for a in DEFAULT_ASSIGNMENTS],
+        "overlap_weight": OVERLAP_WEIGHT,
+        "conflict_weight": CONFLICT_WEIGHT,
+        "orders": [(o.order_id, o.agent_id, o.task_id, o.priority, o.issued_tick) for o in CHAOS_ORDERS],
+        "protocol_rules": list(PROTOCOL_RULES),
+        "doctrine": list(CANONICAL_SPOOF_DOCTRINE),
+        "ops_rules": [list(rule) for rule in REAL_OPS_RULES],
+        "spoof_markers": SPOOF_MARKERS,
+        "oxymoron_pairs": [list(pair) for pair in OXYMORON_PAIRS],
+        "identity_task": CANONICAL_IDENTITY_TASK,
+        "identity_evidence": list(CANONICAL_IDENTITY_EVIDENCE),
+        "identity_temperature": CONFUSION_TEMPERATURE,
+        "identity_task_jurisdictions": TASK_JURISDICTIONS,
+        "identity_likelihoods": {
+            "jurisdiction_match": LIKELIHOOD_JURISDICTION_MATCH,
+            "jurisdiction_miss": LIKELIHOOD_JURISDICTION_MISS,
+            "clearance_ok": LIKELIHOOD_CLEARANCE_OK,
+            "clearance_short": LIKELIHOOD_CLEARANCE_SHORT,
+        },
+        "table_deck": [[card, count] for card, count in sorted(STANDARD_DECK.items())],
+        "table_bonds": CANONICAL_TABLE_BONDS,
+        "escalation_states": list(LADDER_STATES),
+        "escalation_spoof_transitions": [list(row) for row in SPOOF_DOCTRINE_TRANSITIONS],
+        "escalation_sanctioned_transitions": [list(row) for row in SANCTIONED_DOCTRINE_TRANSITIONS],
+        "seed": SEED,
+    }
+
+
 def _input_fingerprint() -> str:
     """Deterministic sha256 over the canonical mission inputs.
 
-    Built from the canonical assignments, chaos orders, spoof doctrine,
-    identity tasks, table composition, and ladder matrices so outcome
-    provenance can be audited without re-running the film.
+    Built from exactly the canonical agent roster, task catalog, conflict
+    graph, default assignments and loss weights, chaos orders and protocol
+    rules, spoof doctrine, ops rules, spoof markers and oxymoron pairs,
+    canonical identity task/evidence, confusion temperature, task
+    jurisdictions and Bayesian likelihoods, standard deck composition and
+    table bonds, escalation ladder states and both doctrine transition
+    matrices, and the seed.
     """
-    payload = {
-        "assignments": [(a.agent_id, a.task_id, a.priority) for a in DEFAULT_ASSIGNMENTS],
-        "orders": [(o.order_id, o.agent_id, o.task_id, o.priority, o.issued_tick) for o in CHAOS_ORDERS],
-        "doctrine": list(CANONICAL_SPOOF_DOCTRINE),
-        "identity_task": "smersh_hq",
-        "table_bonds": CANONICAL_TABLE_BONDS,
-        "seed": SEED,
-    }
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return _fingerprint_payload(_canonical_input_payload())
 
 
 def _coordination_payload() -> dict[str, Any]:
@@ -287,7 +352,7 @@ def register_gadgets(registry: GadgetRegistry | None = None) -> GadgetRegistry:
 GADGET_REGISTRY: GadgetRegistry = register_gadgets()
 
 
-class MissionProvider:  # noqa: N801 — class name fixed by the discovery contract
+class MissionProvider:  # class name fixed by the discovery contract
     """Deterministic BOND-API mission provider for Casino Royale (1967).
 
     Every stage is pure: the analyses run on the canonical inputs with no RNG

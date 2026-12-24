@@ -93,3 +93,10 @@ ignore_missing_imports = true
 [tool.ruff]
 # The vendored copies are byte-identical to upstream and must stay that way.
 extend-exclude = ["vendor"]
+line-length = 120
+
+[tool.ruff.lint]
+# Scripts and plotting helpers insert ``sys.path`` before importing the
+# package; keeping E402 selected makes those ``# noqa: E402`` directives
+# meaningful instead of unused.
+extend-select = ["E402"]

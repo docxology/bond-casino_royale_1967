@@ -32,16 +32,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 __all__ = [
-    "AGENT_ROSTER",
     "AGENT_BY_ID",
-    "Assignment",
+    "AGENT_ROSTER",
     "CONFLICT_GRAPH",
     "DEFAULT_ASSIGNMENTS",
-    "DedupResult",
-    "TASK_CATALOG",
     "TASK_BY_ID",
+    "TASK_CATALOG",
     "Agent",
+    "Assignment",
     "CoordinationReport",
+    "DedupResult",
     "Task",
     "analyze_assignments",
     "deduplicate_assignments",

@@ -32,10 +32,10 @@ import numpy as np
 __all__ = [
     "ABSORBING_STATE",
     "LADDER_STATES",
-    "DoctrineComparison",
-    "EscalationReport",
     "SANCTIONED_DOCTRINE_TRANSITIONS",
     "SPOOF_DOCTRINE_TRANSITIONS",
+    "DoctrineComparison",
+    "EscalationReport",
     "compare_doctrines",
     "escalation_analysis",
     "expected_absorption_times",

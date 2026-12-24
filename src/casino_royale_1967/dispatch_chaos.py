@@ -33,11 +33,11 @@ from casino_royale_1967.coordination_farce import AGENT_BY_ID, TASK_BY_ID
 
 __all__ = [
     "CHAOS_ORDERS",
+    "PROTOCOL_RULES",
     "DispatchEvent",
     "DispatchOrder",
     "DispatchReport",
     "DispatchViolation",
-    "PROTOCOL_RULES",
     "simulate_dispatch",
 ]
 
@@ -90,14 +90,14 @@ class DispatchEvent:
 class DispatchReport:
     """Deterministic outcome of :func:`simulate_dispatch`."""
 
-    total_orders: int
+    total_orders: int  # orders issued within the simulation horizon
     dispatched: int
     rejected: int
     violations: tuple[DispatchViolation, ...]
     duplicate_dispatches: int  # orders rejected as duplicates of an earlier id
     mean_delay: float  # ticks between issue and dispatch (0 in the reject model)
-    success_ratio: float  # dispatched / total_orders
-    chaos_index: float  # violations / total_orders, in [0, 1]
+    success_ratio: float  # dispatched / total_orders (in-horizon orders)
+    chaos_index: float  # violations / total_orders, in [0, 1] (in-horizon orders)
     events: tuple[DispatchEvent, ...]
 
 
@@ -140,10 +140,14 @@ def simulate_dispatch(
 
     Args:
         orders: the order stream (default: the canonical chaos scenario).
-        max_ticks: simulation horizon; orders past it are ignored.
+        max_ticks: inclusive simulation horizon. Orders issued after
+            ``max_ticks`` are ignored and excluded from every count and ratio
+            in the report (they are not counted in ``total_orders``).
 
     Returns:
-        A frozen :class:`DispatchReport`.
+        A frozen :class:`DispatchReport`. ``total_orders`` counts the orders
+        inside the horizon, so ``dispatched + rejected == total_orders``
+        always holds and the ratios share that same denominator.
 
     Raises:
         ValueError: if any order references an unknown agent or task, or has a
@@ -243,7 +247,7 @@ def simulate_dispatch(
                 )
             )
 
-    total = len(orders)
+    total = sum(1 for order in orders if order.issued_tick <= max_ticks)
     success_ratio = dispatched / total if total else 0.0
     chaos_index = len(violations) / total if total else 0.0
     # Reject model: every accepted order dispatches in its issue tick.

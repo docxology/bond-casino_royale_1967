@@ -7,10 +7,10 @@ registration, serialization round-trips, and slug discovery. No mocks.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
-
 from bond_api.discovery import load_provider
 from bond_api.protocol import (
     Debrief,
@@ -26,16 +26,35 @@ from bond_api.protocol import (
 from bond_api.registry import GadgetRegistry, MissionRegistry
 from bond_api.serialization import from_json, to_json
 
+from casino_royale_1967.escalation_ladder import (
+    SANCTIONED_DOCTRINE_TRANSITIONS,
+    SPOOF_DOCTRINE_TRANSITIONS,
+)
+from casino_royale_1967.identity_confusion import (
+    CANONICAL_IDENTITY_EVIDENCE,
+    CANONICAL_IDENTITY_TASK,
+    CONFUSION_TEMPERATURE,
+    LIKELIHOOD_CLEARANCE_OK,
+    LIKELIHOOD_CLEARANCE_SHORT,
+    LIKELIHOOD_JURISDICTION_MATCH,
+    LIKELIHOOD_JURISDICTION_MISS,
+    TASK_JURISDICTIONS,
+)
 from casino_royale_1967.mission import (
     CODENAME,
     FILM,
-    GADGETS,
     GADGET_REGISTRY,
+    GADGETS,
     IDENTITY,
     PACKAGE_VERSION,
     SEED,
-    MissionProvider as FilmProvider,
+    _canonical_input_payload,
+    _fingerprint_payload,
+    _input_fingerprint,
     register_gadgets,
+)
+from casino_royale_1967.mission import (
+    MissionProvider as FilmProvider,
 )
 
 _SRC = Path(__file__).resolve().parent.parent / "src"
@@ -158,6 +177,54 @@ class TestDeterminism:
         assert dispatch["dispatched"] == 5
         assert dispatch["rejected"] == 8
         assert results["doctrine"]["spoof_index"] == 45.0
+
+
+class TestInputProvenance:
+    """The provenance hash binds every canonical analysis input."""
+
+    def test_payload_contains_escalation_and_identity_inputs(self) -> None:
+        payload = _canonical_input_payload()
+        assert payload["escalation_spoof_transitions"] == [list(row) for row in SPOOF_DOCTRINE_TRANSITIONS]
+        assert payload["escalation_sanctioned_transitions"] == [list(row) for row in SANCTIONED_DOCTRINE_TRANSITIONS]
+        assert payload["identity_task"] == CANONICAL_IDENTITY_TASK
+        assert payload["identity_evidence"] == list(CANONICAL_IDENTITY_EVIDENCE)
+        assert payload["identity_temperature"] == CONFUSION_TEMPERATURE
+        assert payload["identity_task_jurisdictions"] == TASK_JURISDICTIONS
+        assert payload["identity_likelihoods"] == {
+            "jurisdiction_match": LIKELIHOOD_JURISDICTION_MATCH,
+            "jurisdiction_miss": LIKELIHOOD_JURISDICTION_MISS,
+            "clearance_ok": LIKELIHOOD_CLEARANCE_OK,
+            "clearance_short": LIKELIHOOD_CLEARANCE_SHORT,
+        }
+
+    def test_fingerprint_is_the_hash_of_the_canonical_payload(self) -> None:
+        assert _input_fingerprint() == _fingerprint_payload(_canonical_input_payload())
+
+    def test_escalation_matrix_change_moves_the_fingerprint(self) -> None:
+        """Positive control: an escalation edit must change the provenance hash."""
+        baseline = _input_fingerprint()
+        payload = deepcopy(_canonical_input_payload())
+        payload["escalation_spoof_transitions"][0][0] += 0.01
+        assert _fingerprint_payload(payload) != baseline
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            "assignments",
+            "orders",
+            "doctrine",
+            "identity_evidence",
+            "table_bonds",
+            "escalation_spoof_transitions",
+            "escalation_sanctioned_transitions",
+            "seed",
+        ],
+    )
+    def test_each_canonical_input_contributes_to_the_fingerprint(self, key: str) -> None:
+        baseline = _input_fingerprint()
+        payload = deepcopy(_canonical_input_payload())
+        payload[key] = [] if isinstance(payload[key], list) else "__changed__"
+        assert _fingerprint_payload(payload) != baseline
 
 
 class TestGadgets:

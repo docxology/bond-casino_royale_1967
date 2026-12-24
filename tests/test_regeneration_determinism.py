@@ -120,9 +120,9 @@ class TestRegenerationIsByteIdentical:
         _run_generator()
         variables: dict[str, str] = json.loads(_TOKEN_JSON.read_text(encoding="utf-8"))
 
-        committed_date = yaml.safe_load((_ROOT / "docs" / "manuscript" / "config.yaml").read_text(encoding="utf-8"))["paper"][
-            "date"
-        ]
+        committed_date = yaml.safe_load((_ROOT / "docs" / "manuscript" / "config.yaml").read_text(encoding="utf-8"))[
+            "paper"
+        ]["date"]
 
         stamped = sorted(f"{token}={value}" for token, value in variables.items() if _DATETIME_RE.search(value))
         assert not stamped, f"token values contain a time of day: {stamped}"

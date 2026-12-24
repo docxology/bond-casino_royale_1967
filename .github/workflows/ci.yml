@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: "3.14"
+
+      - name: Sync locked dev environment
+        run: uv sync --locked --python 3.14 --extra dev
+
+      - name: Run tests with coverage gate
+        run: uv run --no-sync --python 3.14 pytest tests/ --cov=src --cov-fail-under=90
+
+      - name: Lint
+        run: uv run --no-sync --python 3.14 ruff check src/ scripts/ tests/
+
+      - name: Check formatting
+        run: uv run --no-sync --python 3.14 ruff format --check src/ scripts/ tests/
+
+      - name: Type check
+        run: uv run --no-sync --python 3.14 mypy src/ scripts/
+
+      - name: Check vendored provenance
+        run: uv run --no-sync --python 3.14 python scripts/vendor.py --check
+
+      - name: Scan for mock frameworks
+        run: |
+          if rg -n "unittest\.mock|MagicMock|@patch|create_autospec" tests/ --glob '*.py'; then
+            echo "Mock framework found in tests/" >&2
+            exit 1
+          fi
+
+      - name: Scan for template tokens
+        run: |
+          if rg -n "template[_]code_project" . --glob '!uv.lock' --glob '!.git/**' --glob '!.venv/**'; then
+            echo "Template token found" >&2
+            exit 1
+          fi

@@ -69,13 +69,14 @@ class TestDomainCoreIsBondApiFree:
 
     def test_domain_modules_import_without_bond_api(self) -> None:
         """A real subprocess import with ``bond_api`` blocked must succeed."""
-        result = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        result = subprocess.run(  # fixed argv, no shell
             [sys.executable, "-c", _PROBE.format(modules=list(DOMAIN_MODULES))],
             cwd=str(_ROOT),
             env={"PYTHONPATH": str(_SRC), "PATH": "/usr/bin:/bin", "MPLBACKEND": "Agg"},
             capture_output=True,
             text=True,
             timeout=180,
+            check=False,
         )
         assert result.returncode == 0, f"domain core failed to import: {result.stderr}"
         assert "DOMAIN_CORE_IMPORTED" in result.stdout
@@ -86,13 +87,14 @@ class TestDomainCoreIsBondApiFree:
         Without this, a broken blocker would let the test above pass for the
         wrong reason.
         """
-        result = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        result = subprocess.run(  # fixed argv, no shell
             [sys.executable, "-c", _PROBE.format(modules=["mission"])],
             cwd=str(_ROOT),
             env={"PYTHONPATH": str(_SRC), "PATH": "/usr/bin:/bin", "MPLBACKEND": "Agg"},
             capture_output=True,
             text=True,
             timeout=180,
+            check=False,
         )
         assert result.returncode != 0, "mission.py must FAIL to import without bond_api"
         assert "bond_api" in result.stderr
