@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT / "src"))  # noqa: E402
-sys.path.insert(0, str(_PROJECT_ROOT))  # noqa: E402
+sys.path.insert(0, str(_PROJECT_ROOT / "src"))
+sys.path.insert(0, str(_PROJECT_ROOT))
 
 from casino_royale_1967.mission import MissionProvider  # noqa: E402
 

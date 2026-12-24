@@ -66,30 +66,27 @@ _ADAPTER_EXPORTS: frozenset[str] = frozenset(
 )
 
 __all__ = [
-    # Identity (lazy — defined in mission.py)
-    "FILM",
+    "AGENT_ROSTER",
+    "CANONICAL_SPOOF_DOCTRINE",
+    "CHAOS_ORDERS",
     "CODENAME",
+    "FILM",
+    "GADGETS",
+    "GADGET_REGISTRY",
     "IDENTITY",
     "PACKAGE_VERSION",
-    # Domain core (eager — pure, bond_api-free)
-    "AGENT_ROSTER",
     "TASK_CATALOG",
+    "MissionProvider",
     "analyze_assignments",
-    "deduplicate_assignments",
-    "CHAOS_ORDERS",
-    "simulate_dispatch",
-    "CANONICAL_SPOOF_DOCTRINE",
     "analyze_doctrine",
     "analyze_identity",
     "build_confusion_matrix",
-    "deal_outcome_probabilities",
-    "hand_collision_probability",
-    "escalation_analysis",
     "compare_doctrines",
-    # Protocol adapter (lazy)
-    "MissionProvider",
-    "GADGETS",
-    "GADGET_REGISTRY",
+    "deal_outcome_probabilities",
+    "deduplicate_assignments",
+    "escalation_analysis",
+    "hand_collision_probability",
+    "simulate_dispatch",
 ]
 
 

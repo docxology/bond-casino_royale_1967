@@ -41,6 +41,8 @@ mission:
 experiment:
   overlap_weight: 2.0
   conflict_weight: 3.0
+  # Inclusive dispatch-simulation horizon. Orders issued after `max_ticks`
+  # are ignored and excluded from total_orders and the ratios.
   max_ticks: 100
 
 keywords:

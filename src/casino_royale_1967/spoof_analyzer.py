@@ -28,11 +28,11 @@ from dataclasses import dataclass
 
 __all__ = [
     "CANONICAL_SPOOF_DOCTRINE",
-    "DirectiveVerdict",
-    "DoctrineReport",
     "OXYMORON_PAIRS",
     "REAL_OPS_RULES",
     "SPOOF_MARKERS",
+    "DirectiveVerdict",
+    "DoctrineReport",
     "analyze_doctrine",
 ]
 

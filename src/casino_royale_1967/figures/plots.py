@@ -29,7 +29,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 from casino_royale_1967.baccarat_table import (
     CANONICAL_TABLE_BONDS,
@@ -255,7 +255,5 @@ def render_all_figures(output_dir: Path | str) -> dict[str, Path]:
         ]
     }
     registry_path = target / "figure_registry.json"
-    registry_path.write_text(
-        json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    registry_path.write_text(json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return paths

@@ -32,8 +32,8 @@ from dataclasses import dataclass
 
 __all__ = [
     "CANONICAL_TABLE_BONDS",
-    "DealOutcome",
     "STANDARD_DECK",
+    "DealOutcome",
     "banker_should_draw",
     "deal_outcome_probabilities",
     "distinct_total_probability",

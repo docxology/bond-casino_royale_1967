@@ -86,7 +86,8 @@ def load_mission_config(project_root: Path) -> dict[str, object]:
     with path.open(encoding="utf-8") as handle:
         loaded = yaml.safe_load(handle) or {}
     if not isinstance(loaded, dict):
-        raise ValueError(f"{path} must contain a YAML mapping")
+        # A malformed config is a validation error for callers to handle.
+        raise ValueError(f"{path} must contain a YAML mapping")  # noqa: TRY004
     merged: dict[str, object] = dict(_CONFIG_DEFAULTS)
     for section, values in loaded.items():
         if isinstance(values, dict):
@@ -321,10 +322,10 @@ def write_resolved_manuscript_tree(project_root: Path, variables: dict[str, str]
     for section in sections:
         text = section.read_text(encoding="utf-8")
 
-        def _substitute(match: re.Match[str]) -> str:
+        def _substitute(match: re.Match[str], section_name: str = section.name) -> str:
             token = match.group(1)
             if token not in variables:
-                raise ValueError(f"unresolved token {{{{{token}}}}} in {section.name}")
+                raise ValueError(f"unresolved token {{{{{token}}}}} in {section_name}")
             return variables[token]
 
         resolved = TOKEN_PATTERN.sub(_substitute, text)

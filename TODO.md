@@ -190,6 +190,11 @@ Claims that are true today but are not bound by a test that can fail.
   pinned `ruff` from `uv.lock`, not whichever `ruff` is first on `PATH`.
 - **Command:** `uv run --extra dev ruff check src/ scripts/ tests/ && uv run --extra dev ruff format --check src/ scripts/ tests/`
 
+  **Resolved 2026-12-23:** `pyproject.toml` now pins `line-length = 120` and
+  selects `E402` so the bootstrap `noqa` directives are meaningful; the 28 lint
+  findings are fixed, the tree is formatted, the vendored checker hash is
+  re-sealed, and `.github/workflows/ci.yml` runs the full gate on every PR.
+
 ### Documentation
 
 #### D1 — "33 BOND packages" does not match the tree

@@ -167,4 +167,35 @@ class TestProtocolEdgeCases:
     def test_orders_beyond_max_ticks_are_ignored(self) -> None:
         orders = (DispatchOrder("a", "bond_sir", "gamma_ray", issued_tick=999),)
         report = simulate_dispatch(orders, max_ticks=5)
+        assert report.total_orders == 0
         assert report.dispatched == 0
+        assert report.rejected == 0
+        assert report.success_ratio == 0.0
+        assert report.chaos_index == 0.0
+
+    def test_horizon_truncation_counts_only_in_horizon_orders(self) -> None:
+        """Mixed stream: ratios share the denominator with total_orders."""
+        orders = (
+            DispatchOrder("in-ok", "bond_sir", "gamma_ray", priority=1, issued_tick=0),
+            DispatchOrder("in-bad", "bond_jimmy", "gamma_ray", priority=1, issued_tick=0),
+            DispatchOrder("in-dup", "bond_sir", "mata_bond", priority=1, issued_tick=1),
+            DispatchOrder("out", "bond_sir", "casino_vault", priority=1, issued_tick=10),
+        )
+        report = simulate_dispatch(orders, max_ticks=2)
+        assert report.total_orders == 3
+        assert report.dispatched == 2
+        assert report.rejected == 1
+        assert report.dispatched + report.rejected == report.total_orders
+        assert report.success_ratio == pytest.approx(2 / 3)
+        assert report.chaos_index == pytest.approx(1 / 3)
+        # Positive control: the old denominator counted all 4 supplied orders.
+        assert report.success_ratio != pytest.approx(2 / 4)
+
+    @pytest.mark.parametrize("max_ticks", [0, 1, 2, 3, 4, 100])
+    def test_horizon_invariant_holds_for_every_horizon(self, max_ticks: int) -> None:
+        report = simulate_dispatch(CHAOS_ORDERS, max_ticks=max_ticks)
+        in_horizon = sum(1 for order in CHAOS_ORDERS if order.issued_tick <= max_ticks)
+        assert report.total_orders == in_horizon
+        assert report.dispatched + report.rejected == report.total_orders
+        expected_success = report.dispatched / in_horizon if in_horizon else 0.0
+        assert report.success_ratio == pytest.approx(expected_success)

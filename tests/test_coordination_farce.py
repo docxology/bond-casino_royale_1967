@@ -34,7 +34,7 @@ class TestRosterAndCatalog:
         }
 
     def test_clearance_levels_are_distinct(self) -> None:
-        assert {a.clearance for a in AGENT_ROSTER} == {5, 3, 4, 2, 4}
+        assert {a.clearance for a in AGENT_ROSTER} == {5, 3, 4, 2}
 
 
 class TestAnalyzeAssignments:

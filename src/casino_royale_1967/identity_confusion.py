@@ -43,14 +43,16 @@ from casino_royale_1967.coordination_farce import (
 )
 
 __all__ = [
+    "CANONICAL_IDENTITY_EVIDENCE",
+    "CANONICAL_IDENTITY_TASK",
     "CONFUSION_TEMPERATURE",
-    "IdentityReport",
-    "IdentityResolution",
     "LIKELIHOOD_CLEARANCE_OK",
     "LIKELIHOOD_CLEARANCE_SHORT",
-    "LIKELIHOOD_JURISDICTION_MISS",
     "LIKELIHOOD_JURISDICTION_MATCH",
+    "LIKELIHOOD_JURISDICTION_MISS",
     "TASK_JURISDICTIONS",
+    "IdentityReport",
+    "IdentityResolution",
     "analyze_identity",
     "build_confusion_matrix",
     "conditional_entropy",
@@ -65,6 +67,10 @@ __all__ = [
 
 #: Softmax temperature for the confusion matrix (higher = more confusion).
 CONFUSION_TEMPERATURE = 1.0
+
+#: Canonical sighting resolved by :func:`analyze_identity`.
+CANONICAL_IDENTITY_TASK = "smersh_hq"
+CANONICAL_IDENTITY_EVIDENCE: tuple[bool, bool] = (True, True)
 
 #: Canonical task -> jurisdiction mapping (declared domain data; tasks in
 #: ``coordination_farce.TASK_CATALOG`` carry no jurisdiction field).
@@ -315,8 +321,8 @@ class IdentityReport:
 
 
 def analyze_identity(
-    task_id: str = "smersh_hq",
-    evidence: tuple[bool, bool] = (True, True),
+    task_id: str = CANONICAL_IDENTITY_TASK,
+    evidence: tuple[bool, bool] = CANONICAL_IDENTITY_EVIDENCE,
     *,
     agents: tuple[Agent, ...] = AGENT_ROSTER,
     tasks: tuple[Task, ...] = TASK_CATALOG,

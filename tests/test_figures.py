@@ -59,9 +59,7 @@ class TestFigureRendering:
 
     def test_render_all_writes_the_accessible_registry(self, tmp_path: Path) -> None:
         paths = render_all_figures(tmp_path)
-        registry = json.loads(
-            (tmp_path / "figure_registry.json").read_text(encoding="utf-8")
-        )
+        registry = json.loads((tmp_path / "figure_registry.json").read_text(encoding="utf-8"))
         figures = registry["figures"]
         assert {record["label"]: record["filename"] for record in figures} == {
             f"fig:{name}": path.name for name, path in paths.items()
