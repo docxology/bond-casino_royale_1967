@@ -50,6 +50,8 @@ from casino_royale_1967.spoof_analyzer import (
     analyze_doctrine,
 )
 
+__version__ = "0.1.0"
+
 #: Names re-exported from the ``bond_api``-dependent protocol adapter. They are
 #: resolved on first attribute access so the domain core stays importable
 #: without ``bond_api`` installed.
