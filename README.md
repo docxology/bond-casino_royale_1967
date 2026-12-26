@@ -146,3 +146,11 @@ The [quickstart](docs/quickstart.md) has separate sections for
 See [docs/README.md](docs/README.md) for the documentation index,
 [AGENTS.md](AGENTS.md) for the full package spec, and [TODO.md](TODO.md) for
 open work, accepted limitations, and the verification gate.
+
+## License and citation
+
+This package is released under the MIT License (see `LICENSE`); cite it using `CITATION.cff`.
+
+## Tests
+
+Run `uv sync --locked --extra dev` and `uv run --no-sync pytest tests/ --cov=src --cov-fail-under=90`; see `docs/verification.md` for the full local gate.

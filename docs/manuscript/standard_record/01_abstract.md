@@ -1,0 +1,3 @@
+# Abstract
+
+Casino Royale (1967) — FIVE 00s is a PROJECT BOND film package that models the film's five-Bond coordination farce as six deterministic algorithms: coordination-failure loss, dispatch-chaos simulation, spoof-doctrine scoring, identity-confusion information theory, chemin de fer draw odds, and an absorbing-Markov escalation ladder. It exposes the frozen `bond_api` MissionProvider contract with deterministic provenance. This standard record is a placeholder-free overview; the authored manuscript sections contain generated result tokens hydrated by `src/casino_royale_1967/manuscript_variables.py`.

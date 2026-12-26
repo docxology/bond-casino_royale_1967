@@ -1,0 +1,3 @@
+# Introduction
+
+The 1967 *Casino Royale* is a spy farce in which five operatives answer to the codename James Bond. This package turns the film premise into tested, deterministic domain models rather than themed stubs: a duplicate-identity roster and weighted coordination loss, a tick-based dispatch centre enforcing five protocol rules, a lexical doctrine/spoof analyzer, a softmax routing confusion matrix with Shannon entropy and mutual information, exact infinite-deck chemin de fer odds with a birthday-bound collision metric, and doctrine as an absorbing Markov chain. See README.md for the full film-to-software map.
