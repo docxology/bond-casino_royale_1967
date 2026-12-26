@@ -112,3 +112,15 @@ class TestDoctrineAnalytics:
 
     def test_canonical_matches_model_constants(self) -> None:
         assert len(CANONICAL_SPOOF_DOCTRINE) == 8
+
+
+class TestMarkerFlagAccuracy:
+    """Only absolutist markers produce the public absolutist flag."""
+
+    def test_non_absolutist_marker_is_not_labelled_absolutist(self) -> None:
+        verdict = analyze_doctrine("The Bonds look identical.").verdicts[0]
+        assert "absolutist" not in verdict.flags
+
+    def test_absolutist_marker_positive_control(self) -> None:
+        verdict = analyze_doctrine("Every agent must shoot first.").verdicts[0]
+        assert "absolutist" in verdict.flags

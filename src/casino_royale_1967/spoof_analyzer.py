@@ -191,13 +191,14 @@ def analyze_doctrine(
     lines: tuple[str, ...] = (directives,) if isinstance(directives, str) else directives
     verdicts: list[DirectiveVerdict] = []
     for text in lines:
-        marker_sum = sum(weight for _marker, weight in _marker_hits(text))
+        marker_hits = _marker_hits(text)
+        marker_sum = sum(weight for _marker, weight in marker_hits)
         inverted = _inverted_rules(text)
         oxymorons = _oxymorons(text)
         score = marker_sum + 2.0 * len(inverted) + 1.5 * len(oxymorons)
 
         flags: list[str] = []
-        if _marker_hits(text):
+        if any(marker in _ABSOLUTIST_MARKERS for marker, _weight in marker_hits):
             flags.append("absolutist")
         flags.extend(f"contradicts:{key}" for key in inverted)
         if oxymorons:

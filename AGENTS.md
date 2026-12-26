@@ -76,7 +76,7 @@ under the same conditions — so the check cannot pass vacuously.
   `GADGETS` map and the `register_gadgets(registry=None)` hook.
 
 **This surface is FROZEN.** `bond-cli`, the coordinator's reconcile and the
-orchestrator consume these symbols across all 33 BOND packages. Deepen inside
+orchestrator consume these symbols across the BOND film and shared packages. Deepen inside
 the stages — richer payloads, more findings, more plan steps, new gadget
 entries — never change a signature, the class name, or a registry symbol.
 
