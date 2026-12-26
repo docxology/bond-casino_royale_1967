@@ -1,4 +1,4 @@
-# Contributing to compliance-bond-casino_royale_1967
+# Contributing to bond-casino_royale_1967
 
 1. Read [AGENTS.md](AGENTS.md) and [docs/repository-standard.md](docs/repository-standard.md).
 2. Create a focused branch from `main`.

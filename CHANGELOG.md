@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `compliance-bond-casino_royale_1967` are documented here. The format follows
+All notable changes to `bond-casino_royale_1967` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 

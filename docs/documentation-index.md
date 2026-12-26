@@ -1,4 +1,4 @@
-# Documentation index — compliance-bond-casino_royale_1967
+# Documentation index — bond-casino_royale_1967
 
 | Document | Purpose |
 | --- | --- |

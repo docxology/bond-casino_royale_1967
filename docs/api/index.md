@@ -1,4 +1,4 @@
-# API index — compliance-bond-casino_royale_1967
+# API index — bond-casino_royale_1967
 
 Generated-by-hand starting point; refine with the repository's real public API.
 
