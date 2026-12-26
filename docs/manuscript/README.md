@@ -50,3 +50,7 @@ Three gates in `tests/test_manuscript_variables.py` enforce this:
 
 Figures are referenced through `FIGURE_*` tokens too, so renaming a PNG in
 `FIGURE_FILENAMES` cannot silently break an image link.
+
+## Standard record
+
+`standard_record/` contains the placeholder-free reading-order summary required by the docxology public-repository standard and listed in `config.yaml` `files`. The authored sections above remain the template-render sources; their `{{TOKEN}}` placeholders are intentional and hydrated from generated manuscript variables.

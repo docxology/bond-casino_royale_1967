@@ -1,0 +1,3 @@
+# Methods and repository structure
+
+The pure domain core lives under `src/casino_royale_1967/`: `coordination_farce.py`, `dispatch_chaos.py`, `spoof_analyzer.py`, `identity_confusion.py`, `baccarat_table.py`, and `escalation_ladder.py`, with `mission.py` as the single `bond_api` adapter, `manuscript_variables.py` for live token hydration, and `figures/plots.py` for deterministic matplotlib figures. The package resolves adapter exports lazily and `tests/test_layer_contract.py` proves the core imports with `bond_api` blocked. Tests live under `tests/`; the manuscript source, configuration, preamble, bibliography, and section files live in `docs/manuscript/`.
