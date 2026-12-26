@@ -28,7 +28,7 @@ def _matches_claim(value: object, token: str) -> bool:
         return value == token
     numeric_token = float(token)
     decimals = len(token.split(".")[1]) if "." in token else 0
-    return abs(float(value) - numeric_token) <= 0.5 * (10 ** -decimals) + 1e-12
+    return abs(float(value) - numeric_token) <= 0.5 * (10**-decimals) + 1e-12
 
 
 def _assert_ledger_matches(claims: list[dict[str, object]], variables: dict[str, str]) -> None:
