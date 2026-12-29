@@ -53,6 +53,7 @@ Consequences a test may rely on and must preserve:
 | `test_layer_contract.py` | the domain core imports without `bond_api` (subprocess + positive control), no forbidden imports in any domain module, lazy adapter exports |
 | `test_mission.py` | `bond_api` protocol conformance, the five-stage flow, determinism, the gadget registry, serialization round-trips, slug discovery |
 | `test_manuscript_variables.py` | the token map, config loading, the strict resolved-tree writer, and three manuscript gates (below) |
+| `test_api_index.py` | executable Python examples from the public API index |
 | `test_scripts_smoke.py` | subprocess runs of the thin CLIs — exit codes and parsed output |
 | `test_figures.py` | deterministic PNG render plus byte-idempotence |
 | `test_regeneration_determinism.py` | the byte-for-byte regeneration claim — two consecutive production runs, hashed and diffed; no clock-shaped token values; committed stamps held equal to `pyproject.toml` |

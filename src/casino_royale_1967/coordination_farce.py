@@ -18,10 +18,8 @@ This module models that farce deterministically:
   violations, and a weighted coordination loss;
 * :func:`deduplicate_assignments` — the deterministic single-agent discipline:
   keep the winning assignment per task (the lexicographic maximum of
-  ``(priority, agent_id)``) and retire every other agent on that task. The
-  retired set is exactly ``CoordinationReport.overlap_victims``: both are
-  derived from the same winner rule, so the analysis names the same Bonds the
-  remedy actually drops.
+  ``(priority, agent_id)``) and drop every other assignment on that task.
+  The distinct agents who lose the task are the overlap victims.
 
 Pure domain logic: stdlib + no ``infrastructure`` imports, no ``bond_api``
 imports. Deterministic by construction (no RNG, no wall clock).
@@ -217,8 +215,8 @@ def _validate_known_ids(assignments: tuple[Assignment, ...]) -> None:
             raise ValueError(f"unknown task id {assignment.task_id!r}")
 
 
-def _winner_by_task(assignments: tuple[Assignment, ...]) -> dict[str, Assignment]:
-    """Per-task winning assignment: the max of ``(priority, agent_id)``.
+def _winner_by_task(assignments: tuple[Assignment, ...]) -> dict[str, int]:
+    """Index of the first maximum ``(priority, agent_id)`` on each task.
 
     The single source of truth for "who keeps this task". Both
     :func:`analyze_assignments` (to name the overlap victims) and
@@ -229,17 +227,27 @@ def _winner_by_task(assignments: tuple[Assignment, ...]) -> dict[str, Assignment
         assignments: the assignment set (ids assumed already validated).
 
     Returns:
-        Mapping ``task_id -> winning Assignment``.
+        Mapping ``task_id -> winning input position``.
     """
-    best: dict[str, Assignment] = {}
-    for assignment in assignments:
+    best: dict[str, int] = {}
+    for index, assignment in enumerate(assignments):
         prior = best.get(assignment.task_id)
         if prior is None or (assignment.priority, assignment.agent_id) > (
-            prior.priority,
-            prior.agent_id,
+            assignments[prior].priority,
+            assignments[prior].agent_id,
         ):
-            best[assignment.task_id] = assignment
+            best[assignment.task_id] = index
     return best
+
+
+def _overlap_victims(assignments: tuple[Assignment, ...], winners: dict[str, int]) -> dict[str, tuple[str, ...]]:
+    """List each displaced agent once, excluding repeat rows of the winner."""
+    displaced: dict[str, set[str]] = {}
+    for assignment in assignments:
+        task = assignment.task_id
+        if assignment.agent_id != assignments[winners[task]].agent_id:
+            displaced.setdefault(task, set()).add(assignment.agent_id)
+    return {task: tuple(sorted(agents)) for task, agents in sorted(displaced.items())}
 
 
 def analyze_assignments(
@@ -251,10 +259,12 @@ def analyze_assignments(
 ) -> CoordinationReport:
     """Analyze an assignment set for overlap, conflict, and clearance failures.
 
-    Overlap: every extra agent beyond the first on a task counts once
-    (``n_agents - 1`` per task). Conflict: every unordered pair of *distinct*
-    agents assigned to a conflicting task pair counts once. Clearance
-    violations are reported but not double-counted in the loss.
+    Each task contributes one overlap per distinct agent beyond the first.
+    Load and clearance checks include repeated rows. A repeat can change the
+    winning priority without increasing the number of distinct agents.
+    Each conflicting task pair contributes one conflict per unordered pair
+    of distinct agents with an agent on each side. The loss combines overlap
+    and conflict counts.
 
     ``overlap_victims[task]`` names the agents a task *loses* under
     single-agent discipline: every distinct agent on that task except the
@@ -282,18 +292,8 @@ def analyze_assignments(
         per_task.setdefault(assignment.task_id, []).append(assignment.agent_id)
 
     winners = _winner_by_task(assignments)
-
-    overlap_count = 0
-    overlap_victims: dict[str, tuple[str, ...]] = {}
-    for task_id, agent_ids in sorted(per_task.items()):
-        distinct = sorted(set(agent_ids))
-        extras = len(distinct) - 1
-        if extras > 0:
-            overlap_count += extras
-            # The victims: every distinct agent the task loses under
-            # single-agent discipline — i.e. everyone but the winner.
-            keeper = winners[task_id].agent_id
-            overlap_victims[task_id] = tuple(a for a in distinct if a != keeper)
+    overlap_victims = _overlap_victims(assignments, winners)
+    overlap_count = sum(len(agents) for agents in overlap_victims.values())
 
     conflict_count = 0
     for pair in sorted(tuple(sorted(p)) for p in conflict_graph):
@@ -302,10 +302,8 @@ def analyze_assignments(
         task_a, task_b = pair
         agents_a = set(per_task.get(task_a, ()))
         agents_b = set(per_task.get(task_b, ()))
-        # Pairs of *distinct* agents across the two conflicting tasks. One
-        # agent holding both sides of a conflict is a single-agent scheduling
-        # problem, not an inter-agent conflict, so it must not be counted.
-        conflict_count += sum(1 for a in agents_a for b in agents_b if a != b)
+        # When both agents hold both tasks, (a, b) and (b, a) name one conflict.
+        conflict_count += len({frozenset((a, b)) for a in agents_a for b in agents_b if a != b})
 
     clearance_violations = tuple(
         assignment
@@ -339,15 +337,13 @@ class DedupResult:
 def deduplicate_assignments(
     assignments: tuple[Assignment, ...],
 ) -> DedupResult:
-    """Keep the winning assignment per task; retire every other agent on it.
+    """Keep one winning assignment per task and report every other input row.
 
-    The farce's antidote: one agent per task, chosen by the lexicographic
-    maximum of ``(priority, agent_id)`` — highest priority wins, and an exact
-    tie is broken by the *greatest* agent id, which makes the choice a pure
-    function of the input set regardless of assignment order. The retired
-    agents are exactly ``analyze_assignments(...).overlap_victims``: both
-    functions call :func:`_winner_by_task`, so the analysis and the remedy name
-    the same Bonds.
+    The highest priority wins, then the greatest agent id. An exact repeat
+    keeps its first occurrence. ``kept`` follows task-id order and ``dropped``
+    preserves input order, including duplicate rows of the winner.
+    ``dropped_by_task`` lists only distinct agents who lose a task, matching
+    ``analyze_assignments(...).overlap_victims``.
 
     Args:
         assignments: the assignment set (unknown ids raise ``ValueError``).
@@ -360,14 +356,9 @@ def deduplicate_assignments(
     """
     _validate_known_ids(assignments)
 
-    best = _winner_by_task(assignments)
-
-    kept = tuple(best[task_id] for task_id in sorted(best))
-    kept_ids = {(a.task_id, a.agent_id) for a in kept}
-    dropped = tuple(a for a in assignments if (a.task_id, a.agent_id) not in kept_ids)
-
-    dropped_by_task: dict[str, tuple[str, ...]] = {}
-    for task_id in sorted({a.task_id for a in dropped}):
-        dropped_by_task[task_id] = tuple(sorted(a.agent_id for a in dropped if a.task_id == task_id))
+    winners = _winner_by_task(assignments)
+    kept = tuple(assignments[winners[task]] for task in sorted(winners))
+    dropped = tuple(a for index, a in enumerate(assignments) if index != winners[a.task_id])
+    dropped_by_task = _overlap_victims(assignments, winners)
 
     return DedupResult(kept=kept, dropped=dropped, dropped_by_task=dropped_by_task)
