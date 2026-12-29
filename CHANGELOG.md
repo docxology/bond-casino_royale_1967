@@ -6,6 +6,13 @@ All notable changes to `bond-casino_royale_1967` are documented here. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- Count each unordered agent pair once per conflicting task pair.
+- Keep one assignment per task and report every remaining row, including
+  duplicates. The victim lists continue to identify distinct displaced agents.
+- Replaced the API placeholder with Python examples and a CLI reference.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

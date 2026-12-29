@@ -150,6 +150,25 @@ class TestAnalyzeAssignments:
         # Pairs across {cooper, tremble} x {cooper}: only (tremble, cooper).
         assert report.conflict_count == 1
 
+    def test_agents_holding_both_sides_are_one_unordered_pair(self) -> None:
+        assignments = tuple(
+            Assignment(agent, task) for agent in ("bond_sir", "bond_tremble") for task in ("baccarat", "burn_baccarat")
+        )
+        report = analyze_assignments(assignments)
+        assert report.conflict_count == 1
+        assert report.overlap_count == 2
+        assert report.loss == 2 * 2.0 + 3.0
+
+    def test_unordered_pairs_are_counted_separately_for_each_task_pair(self) -> None:
+        agents = ("bond_sir", "bond_tremble", "bond_cooper")
+        tasks = ("baccarat", "burn_baccarat", "casino_vault")
+        assignments = tuple(Assignment(agent, task) for agent in agents for task in tasks)
+        graph = frozenset((frozenset(tasks[:2]), frozenset(tasks[1:])))
+        report = analyze_assignments(assignments + assignments[:1], conflict_graph=graph)
+        # Each edge contributes the three distinct two-agent combinations.
+        assert report.conflict_count == 6
+        assert report.overlap_count == 6
+
     def test_malformed_conflict_graph_entry_raises(self) -> None:
         """A conflict-graph entry must name exactly two tasks."""
         with pytest.raises(ValueError, match="exactly two tasks"):
@@ -169,6 +188,35 @@ class TestDeduplicateAssignments:
         # Baccarat must keep tremble (priority 3), not sir (2) or vesper (1).
         kept_baccarat = [a for a in result.kept if a.task_id == "baccarat"]
         assert [a.agent_id for a in kept_baccarat] == ["bond_tremble"]
+
+    def test_repeat_of_the_winner_is_dropped_without_losing_an_agent(self) -> None:
+        winner = Assignment("bond_sir", "baccarat", 3)
+        repeat = Assignment("bond_sir", "baccarat", 1)
+        assignments = (winner, repeat)
+        result = deduplicate_assignments(assignments)
+        assert result.kept == (winner,)
+        assert result.dropped == (repeat,)
+        report = analyze_assignments(assignments)
+        assert result.dropped_by_task == report.overlap_victims == {}
+        assert report.per_task_load == {"baccarat": 2}
+        assert report.overlap_count == 0
+
+    def test_winning_position_is_kept_once_and_every_other_row_is_accounted_for(self) -> None:
+        winner = Assignment("bond_vesper", "baccarat", 3)
+        equal = Assignment("bond_vesper", "baccarat", 3)
+        other = Assignment("bond_sir", "baccarat", 1)
+        second_task = Assignment("bond_sir", "gamma_ray", 1)
+        assignments = (other, winner, second_task, equal, other, winner)
+        result = deduplicate_assignments(assignments)
+        assert result.kept == (winner, second_task)
+        assert result.kept[0] is winner
+        assert result.dropped == (other, equal, other, winner)
+        assert result.dropped[1] is equal
+        assert result.dropped[3] is winner
+        assert len(result.kept) + len(result.dropped) == len(assignments)
+        report = analyze_assignments(assignments)
+        assert result.dropped_by_task == report.overlap_victims == {"baccarat": ("bond_sir",)}
+        assert report.overlap_count == 1
 
     def test_dedup_removes_all_overlaps(self) -> None:
         """Single-agent discipline kills every overlap.

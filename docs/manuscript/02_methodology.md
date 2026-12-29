@@ -25,11 +25,10 @@ baccarat championship* conflicts with *burn the baccarat table*.
 
 - **Overlap count** — every extra distinct agent beyond the first on a task.
   A task with three Bonds contributes two overlaps.
-- **Conflict count** — every pair of *distinct* agents drawn one from each
-  side of a conflicting task pair. A single operative assigned to both sides
-  contributes nothing: that is a single-agent scheduling problem, not an
-  inter-agent conflict. Each conflict-graph entry must name exactly two
-  tasks, and a malformed entry raises rather than being silently skipped.
+- **Conflict count** — each conflicting task pair contributes one conflict
+  per unordered pair of distinct agents drawn from opposite sides. If both
+  agents hold both tasks, the pair still counts once. A lone agent holding
+  both tasks contributes no conflict. Each graph entry must name two tasks.
 - **Clearance violations** — assignments where the agent's clearance is below
   the task's requirement (reported, not counted twice in the loss).
 - **Coordination loss** — a weighted sum
@@ -42,14 +41,12 @@ baccarat table, Cooper burning the same table, Vesper and Jimmy both at
 SMERSH headquarters.
 
 **Remedy** (`deduplicate_assignments`). Single-agent discipline keeps the
-lexicographic maximum of `(priority, agent_id)` per task — highest priority
-wins, and an exact tie goes to the greatest agent id, which makes the choice a
-pure function of the assignment *set* rather than of its ordering — and
-retires every other agent on that task. Those retired agents are exactly the
-`overlap_victims` the analysis reports: both are derived from one shared
-winner function, and `tests/test_coordination_farce.py` asserts the two
-mappings are equal rather than merely the same size. Applied to the canonical
-farce it keeps
+highest priority on each task, breaking ties by greatest agent id. It keeps
+the first occurrence of an exact repeat and reports every other assignment
+as dropped. Each agent who loses the task appears once in both
+`dropped_by_task` and `overlap_victims`. A repeated row of the winning agent
+adds to the task load without creating an overlap. Applied to the canonical
+farce the remedy keeps
 {{RESULT_DEDUP_KEPT}} assignments and drops {{RESULT_DEDUP_DROPPED}},
 eliminating every overlap and every duplicate-agent conflict. Only one
 irreducible clash remains: a single agent must still win the baccarat

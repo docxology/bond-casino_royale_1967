@@ -47,19 +47,16 @@ The film's premise as data, plus one analysis function.
   `DEFAULT_ASSIGNMENTS` (the canonical farce).
 - **`analyze_assignments`** returns a `CoordinationReport`: the **overlap
   count** (extra distinct agents beyond the first on each task), the
-  **conflict count** (pairs of *distinct* agents across a conflicting task
-  pair — an agent holding both sides counts for nothing), **clearance
+  **conflict count** (unordered pairs of distinct agents counted once per
+  conflicting task pair), **clearance
   violations**, per-task load, overlap victims, and the weighted
   **coordination loss** `overlap_weight * overlaps + conflict_weight *
   conflicts`.
-- **`deduplicate_assignments`** is the remedy: keep the lexicographic maximum
-  of `(priority, agent_id)` per task, so the result is a pure function of the
-  assignment *set* rather than of its ordering. It retires exactly the agents
-  `analyze_assignments` names as `overlap_victims` — both call the shared
-  `_winner_by_task`, and a test asserts `overlap_victims == dropped_by_task`
-  task for task. (Before that helper existed the victims were "everyone after
-  the lexicographically first id", which named a different Bond than the one
-  deduplication actually dropped, while three documents claimed they matched.)
+- **`deduplicate_assignments`** keeps the first occurrence of the greatest
+  `(priority, agent_id)` per task. Every other input row appears in `dropped`
+  in input order. The shared `_winner_by_task` and `_overlap_victims` helpers
+  ensure `overlap_victims == dropped_by_task`. Both mappings count each
+  displaced agent once and exclude duplicate rows of the winning agent.
 
 Every other domain module depends on this one for the roster and catalog.
 
