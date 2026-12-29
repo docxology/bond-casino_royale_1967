@@ -7,7 +7,7 @@
 paper:
   title: "Casino Royale: FIVE 00s — Special-Agent Mission Software"
   subtitle: "Deterministic Modelling of Multi-Agent Coordination Failure, Dispatch Chaos, Spoof Ops Doctrine, Identity Confusion, Baccarat Odds, and Doctrine Escalation"
-  version: "0.1.0"
+  version: "2026.12.29"
   # The manuscript's dated stamp and interpreter range are tested against
   # committed metadata in tests/test_regeneration_determinism.py. Both are
   # committed here precisely so no artifact reads a clock or the running

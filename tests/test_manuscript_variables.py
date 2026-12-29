@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from casino_royale_1967 import __version__
 from casino_royale_1967.manuscript_variables import (
     TOKEN_PATTERN,
     generate_variables,
@@ -35,7 +36,7 @@ class TestTokenMap:
         variables = generate_variables(_ROOT)
         assert variables["BOND_IDENTITY"] == "Casino Royale (1967)"
         assert variables["BOND_CODENAME"] == "FIVE 00s"
-        assert variables["BOND_VERSION"] == "0.1.0"
+        assert variables["BOND_VERSION"] == __version__
 
     def test_configuration_tokens(self) -> None:
         variables = generate_variables(_ROOT)

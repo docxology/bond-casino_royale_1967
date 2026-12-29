@@ -26,6 +26,7 @@ from bond_api.protocol import (
 from bond_api.registry import GadgetRegistry, MissionRegistry
 from bond_api.serialization import from_json, to_json
 
+from casino_royale_1967 import __version__
 from casino_royale_1967.escalation_ladder import (
     SANCTIONED_DOCTRINE_TRANSITIONS,
     SPOOF_DOCTRINE_TRANSITIONS,
@@ -73,7 +74,7 @@ class TestProtocolConformance:
     def test_identity_constants(self) -> None:
         assert IDENTITY == "Casino Royale (1967)"
         assert CODENAME == "FIVE 00s"
-        assert PACKAGE_VERSION == "0.1.0"
+        assert PACKAGE_VERSION == __version__
         assert SEED == 7
 
 

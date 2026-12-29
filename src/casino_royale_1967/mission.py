@@ -49,6 +49,7 @@ from bond_api.protocol import (
 )
 from bond_api.registry import GadgetRegistry
 
+from casino_royale_1967 import __version__
 from casino_royale_1967.baccarat_table import (
     CANONICAL_TABLE_BONDS,
     STANDARD_DECK,
@@ -106,7 +107,7 @@ __all__ = [
     "register_gadgets",
 ]
 
-PACKAGE_VERSION = "0.1.0"
+PACKAGE_VERSION = __version__
 SEED = 7
 FILM = "casino_royale_1967"
 CODENAME = "FIVE 00s"
